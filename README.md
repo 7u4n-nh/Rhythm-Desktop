@@ -3,7 +3,7 @@
 Reproductor de música local para Windows, desarrollado con WPF y .NET 8.
 ## Descarga para Windows
 
-**[Descargar Rhythm Desktop v0.1.0-preview.1 (Windows x64)](https://github.com/7u4n-nh/Rhythm-Desktop/releases/download/v0.1.0-preview.1/RhythmDesktop-win-x64.zip)** · [Ver todas las versiones](https://github.com/7u4n-nh/Rhythm-Desktop/releases)
+**[Descargar Rhythm Desktop 3.0 (Windows x64)]([https://github.com/7u4n-nh/Rhythm-Desktop/releases/download/v0.1.0-preview.1/RhythmDesktop-win-x64.zip](https://github.com/7u4n-nh/Rhythm-Desktop/releases/tag/3.0))** · [Ver todas las versiones](https://github.com/7u4n-nh/Rhythm-Desktop/releases)
 
 Extrae el ZIP y ejecuta `RhythmDesktop.exe`. Se requiere el [.NET 8 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/8.0). El paquete de la versión preliminar incluye `ffmpeg.exe` para la reproducción de audio.
 
