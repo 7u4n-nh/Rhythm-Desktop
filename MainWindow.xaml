@@ -1,94 +1,237 @@
 <Window x:Class="RhythmDesktop.MainWindow"
- xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
- xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
- Title="Rhythm Desktop" Height="760" Width="1180" MinHeight="650" MinWidth="980"
- Background="#101014" Foreground="#F4F4F6" WindowStartupLocation="CenterScreen">
- <Grid Margin="18">
-  <Grid.ColumnDefinitions><ColumnDefinition Width="190"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-  <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="118"/></Grid.RowDefinitions>
-  <Border Grid.Column="0" Grid.RowSpan="2" Background="#19191F" CornerRadius="16" Padding="16" Margin="0,0,16,0">
-   <DockPanel>
-    <StackPanel DockPanel.Dock="Top">
-     <TextBlock Text="RHYTHM" FontSize="25" FontWeight="Bold" Foreground="#E14A5D" Margin="0,5,0,28"/>
-     <TextBlock Text="BIBLIOTECA" Foreground="#A5A5B0" FontSize="11" Margin="0,0,0,10"/>
-     <Button Content="♫  Canciones" Click="ShowLibrary_Click" Style="{DynamicResource NavButton}"/>
-     <Button Content="▤  Ecualizador" Click="ShowEqualizer_Click" Style="{DynamicResource NavButton}"/>
-     <Button Content="✎  Metadatos" Click="EditMetadata_Click" Style="{DynamicResource NavButton}"/>
-    </StackPanel>
-    <TextBlock DockPanel.Dock="Bottom" Text="Desktop • Prototipo 0.1" Foreground="#777782" FontSize="10"/>
-   </DockPanel>
-  </Border>
-  <Grid Grid.Column="1" Grid.Row="0">
-   <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
-   <DockPanel Margin="0,2,0,18">
-    <StackPanel>
-     <TextBlock Text="Tu música, tu ritmo." FontSize="27" FontWeight="SemiBold"/>
-     <TextBlock Text="Reproductor local para Windows" Foreground="#A5A5B0" Margin="0,4,0,0"/>
-    </StackPanel>
-                <Button DockPanel.Dock="Right" Content="＋  Añadir música" Click="AddMusic_Click" Padding="18,10" Background="#520909" Foreground="White" BorderThickness="0" FontWeight="SemiBold"/>
-   </DockPanel>
-   <Border Grid.Row="1" Background="#19191F" CornerRadius="16" Padding="16">
-    <TabControl x:Name="MainTabs" Background="#19191F" BorderThickness="0">
-     <TabItem Header="Biblioteca">
-      <DataGrid x:Name="SongsGrid" AutoGenerateColumns="False" IsReadOnly="True" SelectionMode="Single"
-       Background="#19191F" Foreground="DarkRed" BorderThickness="0" GridLinesVisibility="None"
-       HeadersVisibility="Column" RowBackground="#19191F" AlternatingRowBackground="#202027"
-       MouseDoubleClick="SongsGrid_DoubleClick">
-       <DataGrid.Columns>
-        <DataGridTextColumn Header="TÍTULO" Binding="{Binding Title}" Width="2*"/>
-        <DataGridTextColumn Header="ARTISTA" Binding="{Binding Artist}" Width="*"/>
-        <DataGridTextColumn Header="ÁLBUM" Binding="{Binding Album}" Width="*"/>
-        <DataGridTextColumn Header="DURACIÓN" Binding="{Binding Duration}" Width="90"/>
-       </DataGrid.Columns>
-      </DataGrid>
-     </TabItem>
-     <TabItem Header="Ecualizador">
-      <StackPanel Margin="12">
-       <TextBlock Text="Ecualizador de 10 bandas" FontSize="20" FontWeight="SemiBold" Margin="0,0,0,8"/>
-       <TextBlock Text="Ajuste en decibelios. Los cambios se aplican durante la reproducción." Foreground="#A5A5B0" Margin="0,0,0,24"/>
-       <UniformGrid Columns="10" x:Name="EqPanel"/>
-       <Button Content="Restablecer ecualizador" Click="ResetEq_Click" HorizontalAlignment="Left" Margin="0,25,0,0" Padding="14,8"/>
-      </StackPanel>
-     </TabItem>
-     <TabItem Header="Metadatos">
-      <StackPanel Margin="18" MaxWidth="520" HorizontalAlignment="Left">
-       <TextBlock Text="Editor de metadatos" FontSize="20" FontWeight="SemiBold" Margin="0,0,0,18"/>
-       <TextBlock Text="Título"/><TextBox x:Name="TitleBox" Margin="0,4,0,12" Padding="8"/>
-       <TextBlock Text="Artista"/><TextBox x:Name="ArtistBox" Margin="0,4,0,12" Padding="8"/>
-       <TextBlock Text="Álbum"/><TextBox x:Name="AlbumBox" Margin="0,4,0,12" Padding="8"/>
-       <TextBlock Text="Género"/><TextBox x:Name="GenreBox" Margin="0,4,0,18" Padding="8"/>
-       <Button Content="Guardar cambios en archivo" Click="SaveMetadata_Click" Padding="12,9" Background="#C6283D" Foreground="White" BorderThickness="0"/>
-       <TextBlock Text="Selecciona una canción en Biblioteca para editar sus etiquetas." Foreground="#A5A5B0" Margin="0,14,0,0" TextWrapping="Wrap"/>
-      </StackPanel>
-     </TabItem>
-    </TabControl>
-   </Border>
-  </Grid>
-  <Border Grid.Column="1" Grid.Row="1" Background="#19191F" CornerRadius="16" Padding="16" Margin="0,14,0,0">
-   <Grid>
-    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-    <StackPanel VerticalAlignment="Center">
-     <TextBlock x:Name="NowTitle" Text="Nada se está reproduciendo" FontSize="16" FontWeight="SemiBold"/>
-     <TextBlock x:Name="NowArtist" Text="Añade canciones para comenzar" Foreground="#A5A5B0" Margin="0,5,0,0"/>
-    </StackPanel>
-    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-     <ComboBox x:Name="PlaybackModeBox" Width="170" SelectedIndex="0" VerticalContentAlignment="Center" Margin="5">
-      <ComboBoxItem Content="Continuo"/>
-      <ComboBoxItem Content="Una canci?n"/>
-      <ComboBoxItem Content="Aleatorio"/>
-     </ComboBox>
-     <Button Content="▶  Reproducir" Click="Play_Click" Padding="14,9" Margin="5"/>
-     <Button Content="Ⅱ  Pausar" Click="Pause_Click" Padding="14,9" Margin="5"/>
-     <Button Content="■  Detener" Click="Stop_Click" Padding="14,9" Margin="5"/>
-    </StackPanel>
-   </Grid>
-  </Border>
- </Grid>
- <Window.Resources>
-  <Style x:Key="NavButton" TargetType="Button">
-   <Setter Property="HorizontalContentAlignment" Value="Left"/><Setter Property="Padding" Value="10,12"/>
-   <Setter Property="Margin" Value="0,3"/><Setter Property="Background" Value="#24242C"/>
-   <Setter Property="Foreground" Value="#F4F4F6"/><Setter Property="BorderThickness" Value="0"/>
-  </Style>
- </Window.Resources>
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Rhythm Desktop"
+        Height="760" Width="1180"
+        MinHeight="650" MinWidth="980"
+        Background="#101014" Foreground="#F4F4F6"
+        WindowStartupLocation="CenterScreen">
+
+    <Window.Resources>
+        <SolidColorBrush x:Key="PanelBrush" Color="#19191F"/>
+        <SolidColorBrush x:Key="PanelAltBrush" Color="#222229"/>
+        <SolidColorBrush x:Key="AccentBrush" Color="#C6283D"/>
+        <SolidColorBrush x:Key="MutedBrush" Color="#A5A5B0"/>
+
+        <Style TargetType="Button">
+            <Setter Property="Background" Value="#292930"/>
+            <Setter Property="Foreground" Value="#F4F4F6"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Padding" Value="13,9"/>
+            <Setter Property="Margin" Value="4"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+        </Style>
+
+        <Style x:Key="NavButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+            <Setter Property="HorizontalContentAlignment" Value="Left"/>
+            <Setter Property="Padding" Value="12,13"/>
+            <Setter Property="Margin" Value="0,4"/>
+            <Setter Property="Background" Value="#24242C"/>
+        </Style>
+
+        <Style TargetType="TextBox">
+            <Setter Property="Background" Value="#24242C"/>
+            <Setter Property="Foreground" Value="#F4F4F6"/>
+            <Setter Property="BorderBrush" Value="#393941"/>
+            <Setter Property="CaretBrush" Value="#FFFFFF"/>
+            <Setter Property="Padding" Value="9,7"/>
+        </Style>
+
+        <Style TargetType="DataGridColumnHeader">
+            <Setter Property="Background" Value="#24242C"/>
+            <Setter Property="Foreground" Value="#D8D8DE"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Padding" Value="10,11"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+        </Style>
+
+        <Style TargetType="DataGridRow">
+            <Setter Property="Background" Value="#19191F"/>
+            <Setter Property="Foreground" Value="#F4F4F6"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="MinHeight" Value="37"/>
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="#2B2026"/>
+                </Trigger>
+                <Trigger Property="IsSelected" Value="True">
+                    <Setter Property="Background" Value="#57202C"/>
+                    <Setter Property="Foreground" Value="White"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+    </Window.Resources>
+
+    <Grid Margin="18">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="190"/>
+            <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="118"/>
+        </Grid.RowDefinitions>
+
+        <Border Grid.Column="0" Grid.RowSpan="2"
+                Background="{StaticResource PanelBrush}"
+                CornerRadius="16" Padding="16" Margin="0,0,16,0">
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Top">
+                    <TextBlock Text="RHYTHM" FontSize="25" FontWeight="Bold"
+                               Foreground="#E14A5D" Margin="0,5,0,28"/>
+                    <TextBlock Text="BIBLIOTECA" Foreground="#A5A5B0"
+                               FontSize="11" Margin="0,0,0,10"/>
+                    <Button Content="♫  Canciones" Click="ShowLibrary_Click" Style="{StaticResource NavButton}"/>
+                    <Button Content="▤  Ecualizador" Click="ShowEqualizer_Click" Style="{StaticResource NavButton}"/>
+                    <Button Content="✎  Metadatos" Click="EditMetadata_Click" Style="{StaticResource NavButton}"/>
+                </StackPanel>
+                <TextBlock DockPanel.Dock="Bottom" Text="Desktop • Prototipo 0.2"
+                           Foreground="#777782" FontSize="10"/>
+            </DockPanel>
+        </Border>
+
+        <Grid Grid.Column="1" Grid.Row="0">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+
+            <DockPanel Margin="0,2,0,18" LastChildFill="False">
+                <StackPanel DockPanel.Dock="Left">
+                    <TextBlock Text="Tu música, tu ritmo." FontSize="27" FontWeight="SemiBold"/>
+                    <TextBlock Text="Reproductor local para Windows"
+                               Foreground="{StaticResource MutedBrush}" Margin="0,4,0,0"/>
+                </StackPanel>
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                    <Button Content="＋  Archivos" Click="AddMusic_Click"
+                            Padding="16,10" Background="#292930"/>
+                    <Button Content="▣  Carpeta completa" Click="AddFolder_Click"
+                            Padding="16,10" Background="#7A1425"/>
+                </StackPanel>
+            </DockPanel>
+
+            <Border Grid.Row="1" Background="{StaticResource PanelBrush}"
+                    CornerRadius="16" Padding="16">
+                <TabControl x:Name="MainTabs" Background="{StaticResource PanelBrush}"
+                            BorderThickness="0">
+                    <TabItem Header="Biblioteca">
+                        <Grid Margin="4,12,4,4">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="*"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+
+                            <DockPanel Margin="0,0,0,12">
+                                <TextBox x:Name="SearchBox" Width="270"
+                                         HorizontalAlignment="Left"
+                                         ToolTip="Buscar por título, artista o álbum"
+                                         TextChanged="SearchBox_TextChanged"/>
+                                <Button DockPanel.Dock="Right" Content="Quitar seleccionada"
+                                        Click="RemoveSong_Click" Margin="8,0,0,0"/>
+                            </DockPanel>
+
+                            <DataGrid Grid.Row="1" x:Name="SongsGrid"
+                                      AutoGenerateColumns="False" IsReadOnly="True"
+                                      SelectionMode="Single" SelectionUnit="FullRow"
+                                      Background="#19191F" Foreground="#F4F4F6"
+                                      BorderThickness="0" GridLinesVisibility="None"
+                                      HeadersVisibility="Column"
+                                      RowBackground="#19191F"
+                                      AlternatingRowBackground="#202027"
+                                      MouseDoubleClick="SongsGrid_DoubleClick"
+                                      SelectionChanged="SongsGrid_SelectionChanged"
+                                      CanUserAddRows="False">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="TÍTULO" Binding="{Binding Title}" Width="2*"/>
+                                    <DataGridTextColumn Header="ARTISTA" Binding="{Binding Artist}" Width="*"/>
+                                    <DataGridTextColumn Header="ÁLBUM" Binding="{Binding Album}" Width="*"/>
+                                    <DataGridTextColumn Header="DURACIÓN" Binding="{Binding Duration}" Width="90"/>
+                                </DataGrid.Columns>
+                            </DataGrid>
+
+                            <DockPanel Grid.Row="2" Margin="2,10,2,0">
+                                <TextBlock x:Name="LibraryStatus" Text="0 canciones"
+                                           Foreground="{StaticResource MutedBrush}"/>
+                                <TextBlock DockPanel.Dock="Right"
+                                           Text="Doble clic para reproducir"
+                                           Foreground="#777782"/>
+                            </DockPanel>
+                        </Grid>
+                    </TabItem>
+
+                    <TabItem Header="Ecualizador">
+                        <ScrollViewer VerticalScrollBarVisibility="Auto">
+                            <StackPanel Margin="12">
+                                <TextBlock Text="Ecualizador de 10 bandas" FontSize="20"
+                                           FontWeight="SemiBold" Margin="0,0,0,8"/>
+                                <TextBlock Text="Ajuste en decibelios. Los cambios se aplican durante la reproducción."
+                                           Foreground="{StaticResource MutedBrush}" Margin="0,0,0,24"/>
+                                <UniformGrid Columns="10" x:Name="EqPanel"/>
+                                <Button Content="Restablecer ecualizador" Click="ResetEq_Click"
+                                        HorizontalAlignment="Left" Margin="0,25,0,0"/>
+                            </StackPanel>
+                        </ScrollViewer>
+                    </TabItem>
+
+                    <TabItem Header="Metadatos">
+                        <ScrollViewer VerticalScrollBarVisibility="Auto">
+                            <StackPanel Margin="18" MaxWidth="520" HorizontalAlignment="Left">
+                                <TextBlock Text="Editor de metadatos" FontSize="20"
+                                           FontWeight="SemiBold" Margin="0,0,0,18"/>
+                                <TextBlock Text="Título"/>
+                                <TextBox x:Name="TitleBox" Margin="0,4,0,12"/>
+                                <TextBlock Text="Artista"/>
+                                <TextBox x:Name="ArtistBox" Margin="0,4,0,12"/>
+                                <TextBlock Text="Álbum"/>
+                                <TextBox x:Name="AlbumBox" Margin="0,4,0,12"/>
+                                <TextBlock Text="Género"/>
+                                <TextBox x:Name="GenreBox" Margin="0,4,0,18"/>
+                                <Button Content="Guardar cambios en archivo"
+                                        Click="SaveMetadata_Click"
+                                        Background="#C6283D"/>
+                                <TextBlock Text="Selecciona una canción en Biblioteca para editar sus etiquetas."
+                                           Foreground="{StaticResource MutedBrush}"
+                                           Margin="0,14,0,0" TextWrapping="Wrap"/>
+                            </StackPanel>
+                        </ScrollViewer>
+                    </TabItem>
+                </TabControl>
+            </Border>
+        </Grid>
+
+        <Border Grid.Column="1" Grid.Row="1" Background="{StaticResource PanelBrush}"
+                CornerRadius="16" Padding="16" Margin="0,14,0,0">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock x:Name="NowTitle" Text="Nada se está reproduciendo"
+                               FontSize="16" FontWeight="SemiBold"/>
+                    <TextBlock x:Name="NowArtist" Text="Añade canciones para comenzar"
+                               Foreground="{StaticResource MutedBrush}" Margin="0,5,0,0"/>
+                </StackPanel>
+                <WrapPanel Grid.Column="1" VerticalAlignment="Center"
+                           HorizontalAlignment="Right">
+                    <ComboBox x:Name="PlaybackModeBox" Width="155"
+                              SelectedIndex="0" VerticalContentAlignment="Center"
+                              Margin="4">
+                        <ComboBoxItem Content="Continuo"/>
+                        <ComboBoxItem Content="Repetir canción"/>
+                        <ComboBoxItem Content="Aleatorio"/>
+                    </ComboBox>
+                    <Button Content="|◀" ToolTip="Canción anterior"
+                            Click="Previous_Click" Padding="12,9"/>
+                    <Button Content="▶  Reproducir" Click="Play_Click"/>
+                    <Button x:Name="PauseButton" Content="Ⅱ  Pausar" Click="Pause_Click"/>
+                    <Button Content="▶|" ToolTip="Siguiente canción"
+                            Click="Next_Click" Padding="12,9"/>
+                    <Button Content="■  Detener" Click="Stop_Click"/>
+                </WrapPanel>
+            </Grid>
+        </Border>
+    </Grid>
 </Window>
