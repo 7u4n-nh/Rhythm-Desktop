@@ -2,14 +2,12 @@ using NAudio.Wave;
 using NAudio.Wave.SampleProviders;
 using System.Diagnostics;
 using System.IO;
-using System.Threading;
 
 namespace RhythmDesktop.Services;
 
 /// <summary>
 /// FFmpeg decodes files to PCM on a background task. NAudio consumes a buffered
-/// PCM stream, preventing the audio callback from blocking while FFmpeg decodes.
-/// Place ffmpeg.exe beside the application or add it to PATH.
+/// PCM stream. Place ffmpeg.exe beside the application or add it to PATH.
 /// </summary>
 public sealed class AudioPlayer : IDisposable
 {
@@ -19,13 +17,18 @@ public sealed class AudioPlayer : IDisposable
     private Process? ffmpeg;
     private Task? decodeTask;
     private volatile bool decodeComplete;
-    private float[] gains = new float[10];
+    private readonly float[] gains = new float[10];
     private readonly object sync = new();
 
     public event Action? PlaybackStopped;
 
     public void Play(string path)
     {
+        if (string.IsNullOrWhiteSpace(path))
+            throw new ArgumentException("La ruta del archivo está vacía.", nameof(path));
+        if (!File.Exists(path))
+            throw new FileNotFoundException("No se encontró el archivo de audio.", path);
+
         Stop();
 
         string ffmpegPath = FindFfmpeg();
@@ -37,6 +40,7 @@ public sealed class AudioPlayer : IDisposable
             RedirectStandardOutput = true,
             RedirectStandardError = true
         };
+
         startInfo.ArgumentList.Add("-hide_banner");
         startInfo.ArgumentList.Add("-loglevel");
         startInfo.ArgumentList.Add("error");
@@ -55,6 +59,7 @@ public sealed class AudioPlayer : IDisposable
         startInfo.ArgumentList.Add("pipe:1");
 
         ffmpeg = new Process { StartInfo = startInfo, EnableRaisingEvents = true };
+
         try
         {
             if (!ffmpeg.Start())
@@ -68,24 +73,27 @@ public sealed class AudioPlayer : IDisposable
                 DiscardOnBufferOverflow = false,
                 ReadFully = true
             };
+
             pcmBuffer = buffer;
             decodeComplete = false;
             var process = ffmpeg;
 
-            // FFmpeg writes PCM independently from the audio output thread.
             decodeTask = Task.Run(async () =>
             {
                 byte[] chunk = new byte[64 * 1024];
-                Stream source = process!.StandardOutput.BaseStream;
+                Stream source = process.StandardOutput.BaseStream;
+
                 try
                 {
                     int bytesRead;
                     while ((bytesRead = await source.ReadAsync(chunk, 0, chunk.Length).ConfigureAwait(false)) > 0)
                     {
-                        // Apply backpressure instead of dropping decoded audio when the buffer is full.
-                        while (buffer.BufferedBytes + bytesRead > buffer.BufferLength && !process!.HasExited)
+                        while (buffer.BufferedBytes + bytesRead > buffer.BufferLength && !process.HasExited)
                             await Task.Delay(10).ConfigureAwait(false);
-                        if (process!.HasExited) break;
+
+                        if (process.HasExited)
+                            break;
+
                         buffer.AddSamples(chunk, 0, bytesRead);
                     }
                 }
@@ -98,11 +106,16 @@ public sealed class AudioPlayer : IDisposable
                 }
             });
 
-            // Pre-buffer roughly 700 ms before starting playback to avoid initial underruns.
+            // Pre-buffer a short segment to avoid starting with an empty audio buffer.
             int targetBytes = (int)(format.AverageBytesPerSecond * 0.7);
             var timeout = Stopwatch.StartNew();
-            while (buffer.BufferedBytes < targetBytes && !ffmpeg.HasExited && timeout.Elapsed < TimeSpan.FromSeconds(5))
+
+            while (buffer.BufferedBytes < targetBytes &&
+                   !ffmpeg.HasExited &&
+                   timeout.Elapsed < TimeSpan.FromSeconds(5))
+            {
                 Thread.Sleep(20);
+            }
 
             if (buffer.BufferedBytes == 0 && ffmpeg.HasExited)
             {
@@ -113,16 +126,27 @@ public sealed class AudioPlayer : IDisposable
             }
 
             equalizer = new EqualizerSampleProvider(new Pcm16BitToSampleProvider(buffer));
-            equalizer.SetGains(gains);
+            lock (sync)
+                equalizer.SetGains((float[])gains.Clone());
 
-            var playbackOutput = new WaveOutEvent { DesiredLatency = 120, NumberOfBuffers = 3 };
+            var playbackOutput = new WaveOutEvent
+            {
+                DesiredLatency = 120,
+                NumberOfBuffers = 3
+            };
+
             output = playbackOutput;
             playbackOutput.PlaybackStopped += (_, _) =>
             {
-                // Stop() clears output before disposing it, so only natural EOF reaches the UI.
-                if (ReferenceEquals(output, playbackOutput) && decodeComplete && buffer.BufferedBytes == 0)
+                // Stop() nulls output before stopping the device, so only natural EOF notifies the UI.
+                if (ReferenceEquals(output, playbackOutput) &&
+                    decodeComplete &&
+                    buffer.BufferedBytes == 0)
+                {
                     PlaybackStopped?.Invoke();
+                }
             };
+
             playbackOutput.Init(equalizer);
             playbackOutput.Play();
         }
@@ -136,17 +160,18 @@ public sealed class AudioPlayer : IDisposable
     private static string FindFfmpeg()
     {
         string besideApp = Path.Combine(AppContext.BaseDirectory, "ffmpeg.exe");
-        if (File.Exists(besideApp)) return besideApp;
-        return "ffmpeg.exe";
+        return File.Exists(besideApp) ? besideApp : "ffmpeg.exe";
     }
 
     public void SetEqualizerGain(int band, float gainDb)
     {
-        if (band < 0 || band >= 10) return;
+        if (band < 0 || band >= gains.Length)
+            return;
+
         lock (sync)
         {
-            gains[band] = gainDb;
-            equalizer?.SetGains(gains);
+            gains[band] = Math.Clamp(gainDb, -12f, 12f);
+            equalizer?.SetGains((float[])gains.Clone());
         }
     }
 
@@ -155,28 +180,42 @@ public sealed class AudioPlayer : IDisposable
 
     public void Stop()
     {
-        if (output is not null)
+        // Clear the active reference first so the device's Stop event cannot look like EOF.
+        var oldOutput = output;
+        output = null;
+        decodeComplete = false;
+
+        if (oldOutput is not null)
         {
-            output.Stop();
-            output.Dispose();
-            output = null;
+            try { oldOutput.Stop(); }
+            finally { oldOutput.Dispose(); }
         }
 
         pcmBuffer = null;
         equalizer = null;
-        decodeComplete = false;
 
-        if (ffmpeg is not null)
+        var oldProcess = ffmpeg;
+        ffmpeg = null;
+
+        if (oldProcess is not null)
         {
             try
             {
-                if (!ffmpeg.HasExited) ffmpeg.Kill(entireProcessTree: true);
-                ffmpeg.WaitForExit(1500);
+                if (!oldProcess.HasExited)
+                    oldProcess.Kill(entireProcessTree: true);
+
+                oldProcess.WaitForExit(1500);
             }
-            catch { /* Process may already have exited. */ }
-            ffmpeg.Dispose();
-            ffmpeg = null;
+            catch
+            {
+                // The process may already have exited or been disposed.
+            }
+            finally
+            {
+                oldProcess.Dispose();
+            }
         }
+
         decodeTask = null;
     }
 
